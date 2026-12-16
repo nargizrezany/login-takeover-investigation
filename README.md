@@ -6,7 +6,7 @@ By Nargiz Huss · December 2026
 
 This project investigates account takeovers: logins where someone other than the owner gets into an account. It was inspired by Anthropic's September 2026 threat intelligence report, which describes real operations that took over accounts with stolen credentials and their own tools. As a QA analyst, I wanted to know whether those attacker behaviors show up in login data, and whether they can be caught without locking out real users.
 
-I tested the report's descriptions as hypotheses against 857,940 logins from a public, synthesized dataset. The investigation, the rule and the conclusions are my own.
+I turned the attacker behaviors described in the report's real cases into hypotheses and tested them against 857,940 logins from a public, synthesized dataset. The investigation, the rule and the conclusions are my own.
 
 **Tools:** SQL in SQLite (DB Browser and the command line) for the investigation, Python to connect to the database and calculate facts, and the Claude API to draft case summaries.
 
