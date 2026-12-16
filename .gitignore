@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.db
+*.csv
+case_v2_*.txt
+.env
+.DS_Store
