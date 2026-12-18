@@ -10,6 +10,6 @@ WITH attacker_networks AS (
 )
 SELECT is_account_takeover, COUNT(*) AS logins
 FROM logins
-WHERE login_time >= '2020-07-01' AND login_time < '2020-12-01'
+WHERE login_time >= '2020-07-01'
   AND asn IN (SELECT asn FROM attacker_networks)
 GROUP BY is_account_takeover;
