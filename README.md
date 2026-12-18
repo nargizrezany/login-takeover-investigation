@@ -18,7 +18,7 @@ I turned the attacker behaviors described in the report's real cases into hypoth
 
 **The rule I built:** two tiers, because blocking and challenging carry different costs for a real user. The **block tier** flags a login when the attackers' exact browser build appears on an account that has never used it, or when the login comes from a known attacker IP block. The **challenge tier** adds weaker signals: impossible travel, known attack IPs from an unusual country, and small networks the attackers kept reusing.
 
-**Results:** tested on five months of data it had never seen, the block tier caught about half of all takeovers while flagging about 1 in 8,000 legitimate logins, precise enough to support blocking, after a shadow-mode launch confirms it on live traffic. The challenge tier caught 86% while flagging about 1 in 300, and asks for a verification code instead of blocking.
+**Results:** tested on eight months of data it had never seen (July 2020 to February 2021), the block tier caught about half of all takeovers while flagging about 1 in 8,000 legitimate logins, precise enough to support blocking, after a shadow-mode launch confirms it on live traffic. The challenge tier caught 86% while flagging about 1 in 300, and asks for a verification code instead of blocking.
 
 **Strengths of the rule:**
 
@@ -68,7 +68,7 @@ Every signal was treated as a hypothesis, tested against the data, and kept only
 2. **Take hypotheses from published threat intelligence.** Anthropic's September 2026 threat report describes real operations, mainly GTG-50014 (replayed credentials from reused infrastructure) and GTG-20006 (attacker-owned tooling and stolen sessions). Each described behavior became a question for the data. A hypothesis that fails is a finding too: knowing what attackers did not do keeps the rule from chasing the wrong signals.
 3. **Measure both sides.** For every signal: recall (the share of takeover logins it flags), false positives (legitimate logins it flags), and precision (of the logins a signal flags, how many are real takeovers). A signal that looks strong on takeovers can still flag half of all real users. A signal is only as good as its cost. I also checked whether false positives fall unfairly on one group, such as users from one country.
 4. **Compare the attacker to the victim.** Per-user signals ("a browser this account has never used") beat population-wide ones, because victims are not average users.
-5. **Test fairly.** Build on February to June 2020, score on a holdout set, July to November 2020, and check for data leakage: information from the test months sneaking into how the rule was built.
+5. **Test fairly.** Build on February to June 2020, score on a holdout set, July 2020 to February 2021, and check for data leakage: information from the test months sneaking into how the rule was built.
 6. **Study the misses.** Every takeover the rule missed was reviewed for a pattern. That's how the attack-IP-plus-country signal was found.
 7. **Match the action to the confidence.** High-precision signals justify a block; weaker signals justify a verification step. The stronger the evidence, the stronger the action.
 8. **Keep a human in the loop.** Every AI-written case summary was checked claim by claim against the data before any conclusion was drawn.
@@ -85,7 +85,7 @@ I built this investigation case by case from Anthropic's September 2026 threat r
 | --- | --- | --- | --- |
 | Attackers used working credentials; they did not guess | 49% of victims never had a failed login; only 9% of takeovers had a failure in the hour before | GTG-50014: stolen credentials replayed | A "failures, then success" rule would miss over 90% of takeovers |
 | One reused browser build acted as a fingerprint | Chrome 79.0.3945.192.218 was 0.06% of all logins but present for 64% of victims | GTG-20006: attacker-owned tooling | Strong signal, but 82 real users also use it, so combine it with "new for this account" |
-| Dedicated, not shared, infrastructure | The busiest takeover IP had about 10 users; real shared networks had 70 to 205. Every account seen on 91.240.236.x was a victim; 10 small networks held 62% of takeovers | GTG-50014: reused infrastructure | Blocking these networks costs almost no real users |
+| Dedicated, not shared, infrastructure | The busiest takeover IP had about 10 users; real shared networks had about 70. Every account seen on 91.240.236.x was a victim; 10 small networks held 62% of takeovers | GTG-50014: reused infrastructure | Blocking these networks costs almost no real users |
 | Low and slow | About 2 in 3 attacker IPs were used once; about 1 in 3 were reused for months, roughly one account at a time, with near-perfect success | GTG-50014: harvested credentials used carefully | Volume alerts miss them; one-time IPs need per-user signals |
 | Concentrated geography | Romania had 0.2% of all logins but 56% of takeover logins | GTG-50014: geofenced operations | Useful only in combination with attack IPs, never alone |
 | The attacker is often the first one seen | 34% of takeover logins were the account's first login in the data; most used the fingerprint browser | Fraud account factory case, as a contrast: these were existing accounts taken over, not new accounts created by attackers | "New for this account" cannot judge a first login; other signals must |
@@ -96,13 +96,13 @@ I built this investigation case by case from Anthropic's September 2026 threat r
 
 **Patterns from the report that did not appear in this dataset.** These results describe this synthesized dataset only. They don't suggest the report's cases are wrong; they show which tactics this particular group of attackers did and didn't use. Different threat actors use different tactics, and knowing which ones are absent helps a team focus its detection effort.
 
-- **Hiding on shared networks** (GTG-20006 hid on hotel Wi-Fi). Takeover IPs had at most about 10 users, while real shared networks had 70 to 200. These attackers used dedicated infrastructure instead of blending into crowds. For detection, it means their networks can be blocked with very few false positives.
+- **Hiding on shared networks** (GTG-20006 hid on hotel Wi-Fi). Takeover IPs had at most about 10 users, while real shared networks had about 70. These attackers used dedicated infrastructure instead of blending into crowds. For detection, it means their networks can be blocked with very few false positives.
 - **Account factories** (the fraud account factory case: attackers creating many new accounts). The IPs with the most new accounts were busy shared networks with no takeovers. The one suspicious burst, 26 accounts tried in 3 hours on Christmas Eve 2020, turned out to be failed credential stuffing. Here, attackers took over existing accounts instead of creating new ones, but a burst alert still has value as an early warning.
 - **Password guessing as the way in.** The loudest attack, 189 attempts on one account from rotating IPs, never succeeded, and only about 1 in 10 takeovers had a failed login just before. Loud attacks failed; quiet ones worked. A rule built on failed logins would have watched the wrong attackers.
 
 ## The detection rule
 
-The rule I built has two tiers, an approach called graduated enforcement: the stronger the evidence, the stronger the action, because blocking and challenging carry different costs for a real user. On five months of data it had never seen, the block tier caught about half of all takeovers while flagging about 1 in 8,000 legitimate logins; the challenge tier caught 86% while flagging about 1 in 300. That holdout set ran from July to November 2020, with 65 takeover logins and 525,572 legitimate logins.
+The rule I built has two tiers, an approach called graduated enforcement: the stronger the evidence, the stronger the action, because blocking and challenging carry different costs for a real user. On eight months of data it had never seen, the block tier caught about half of all takeovers while flagging about 1 in 8,000 legitimate logins; the challenge tier caught 86% while flagging about 1 in 300. That holdout set ran from July 2020 to February 2021, with 65 takeover logins and 525,572 legitimate logins; all of its takeovers fall in July to November 2020, when the labels end.
 
 **How the rule was built.** Every signal was written as a SQL query in SQLite and scored the same way: takeovers caught against legitimate logins flagged.
 
@@ -129,7 +129,7 @@ The rule I built has two tiers, an approach called graduated enforcement: the st
 
 ### Testing
 
-**Fair test.** The whole rule was built on February to June 2020 and scored on the holdout set, July to November 2020. The attacker-network list was built from the build months only (networks with at least 2 takeovers and fewer than 1,000 logins); on the holdout set, it caught 58% of takeovers on its own.
+**Fair test.** The whole rule was built on February to June 2020 and scored on the holdout set, July 2020 to February 2021; all of its takeovers fall in July to November, when the labels end. The attacker-network list was built from the build months only (networks with at least 2 takeovers and fewer than 1,000 logins); on the holdout set, it caught 58% of takeovers on its own.
 
 **Data-leakage check.** I first found the fingerprint and the 91.240.236.x block while exploring all the data. Both were already clear in the build months: the fingerprint appeared in 56 of 76 takeovers there against only 215 legitimate logins, and the block in 9 takeovers. So the test holds.
 
